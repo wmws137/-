@@ -32,7 +32,7 @@ jobs:
           sudo apt-get install -qy fonts-noto-cjk python3-fonttools
           cat 游戏项目/first_shift/*.gd 游戏项目/project.godot > "$RUNNER_TEMP/game-characters.txt"
           mkdir -p 游戏项目/web_fonts
-          pyftsubset /usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc --font-number=2 --text-file="$RUNNER_TEMP/game-characters.txt" --unicodes=U+0020-007E --output-file=游戏项目/web_fonts/MineUI.otf
+          /usr/bin/python3 -m fontTools.subset /usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc --font-number=2 --text-file="$RUNNER_TEMP/game-characters.txt" --unicodes=U+0020-007E --output-file=游戏项目/web_fonts/MineUI.otf
           mkdir -p site
           cp /usr/share/doc/fonts-noto-cjk/copyright site/FONT-LICENSE.txt
       - name: Export browser game
