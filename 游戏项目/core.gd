@@ -35,11 +35,9 @@ const CRATE_RADIUS := 22.0
 const STOCK_DELAY := 8.0
 const REGULAR_SLOTS := 16
 const GEM_SLOTS := 2
-const FAUNA_ENABLED := false
 const BIOMES := ["mine", "lake", "burrow"]
 const FAUNA_SLOTS := 8
 const FAUNA := {"lake":["silverfish", "carp", "goldfin"], "burrow":["graymouse", "mole", "goldback"]}
-const MOTION_RATE := {"silverfish":0.85, "carp":0.62, "goldfin":1.14, "graymouse":0.94, "mole":0.65, "goldback":1.2}
 var rng := RandomNumberGenerator.new()
 var frame: Dictionary = {}
 
@@ -87,66 +85,6 @@ func start(count: int = 2) -> void:
 		frame.hooks.append({"station":p, "origin":stations[p], "tip":stations[p]+Vector2.DOWN*REST_LENGTH, "angle":0.0, "swing_time":0.0, "mode":"aim", "load":-1, "market":false, "crate":-1, "oiled":false, "market_notice":"", "helper":-1, "leader":-1})
 	for i in REGULAR_SLOTS:
 		add_slot()
-
-func switch_map(destination: String) -> void:
-	if (not FAUNA_ENABLED and destination != "mine") or destination not in BIOMES or destination == frame.map_id:
-		return
-	for hook in frame.hooks:
-		if hook.mode != "aim":
-			return
-	frame.map_cache[frame.map_id] = frame.ores
-	frame.map_id = destination
-	frame.ores = frame.map_cache.get(destination, [])
-	frame.map_cache.erase(destination)
-	if destination == "mine":
-		var required := REGULAR_SLOTS + (GEM_SLOTS if frame.level >= 2 else 0)
-		while frame.ores.size() < required:
-			add_slot()
-	elif frame.ores.is_empty():
-		for i in FAUNA_SLOTS:
-			frame.ores.append({"owner":-1, "gone":true, "regen":0.0, "offset":Vector2.ZERO})
-			spawn_wildlife(i)
-
-func spawn_wildlife(index: int) -> void:
-	var animals: Array = FAUNA[frame.map_id]
-	var kind: String = animals[index % animals.size()]
-	var target: Dictionary = frame.ores[index]
-	# Two staggered rows, each with four separate horizontal travel corridors.
-	var center := Vector2(145 + (index % 4) * 218, 295 if index < 4 else 455)
-	var shift := Vector2(rng.randi_range(-15,15), rng.randi_range(-24,24))
-	target.home = center + shift
-	target.pos = target.home
-	target.kind = kind
-	target.radius = TYPES[kind][2]
-	target.value = rng.randi_range(VALUE_RANGES[kind].x, VALUE_RANGES[kind].y)
-	target.motion = rng.randf_range(0,TAU)
-	target.facing = 1
-	target.gone = false
-	target.stolen = false
-	target.regen = 0.0
-	move_wildlife(target, 0.0)
-	frame.rng_state = rng.state
-
-func move_wildlife(target: Dictionary, step: float) -> void:
-	target.motion = fmod(target.motion + step * MOTION_RATE[target.kind], TAU)
-	var phase: float = target.motion
-	var x: float
-	var y := 0.0
-	if frame.map_id == "lake":
-		x = 65.0 * sin(phase)
-		y = 9.0 * sin(2.0*phase)
-		target.facing = 1 if cos(phase) >= 0.0 else -1
-	else:
-		# Each half-cycle consists of a sprint followed by a pause at the burrow.
-		var run := clampf(fmod(phase,PI) / (PI*0.55),0.0,1.0)
-		var distance_run := smoothstep(0.0,1.0,run) * 116.0
-		if phase < PI:
-			x = -58.0 + distance_run
-			target.facing = 1
-		else:
-			x = 58.0 - distance_run
-			target.facing = -1
-	target.pos = target.home + Vector2(x,y)
 
 func add_slot() -> void:
 	var index: int = frame.ores.size()
@@ -235,8 +173,6 @@ func act(player: int, action: String) -> void:
 	elif player == 0 and action in ["rules_party", "rules_coop"]:
 		if frame.hooks.all(func(h): return h.mode == "aim"):
 			frame.rules = action.trim_prefix("rules_")
-	elif player == 0 and action.begins_with("map_"):
-		switch_map(action.trim_prefix("map_"))
 	elif action in ["market", "fire"]:
 		var hook: Dictionary = frame.hooks[player]
 		var station := nearby_station(player)
@@ -298,12 +234,7 @@ func tick(step: float) -> void:
 		if ore.gone:
 			ore.regen = maxf(0.0, ore.regen - step)
 			if ore.regen <= 0.000001:
-				if frame.map_id == "mine":
-					refresh_slot(i)
-				else:
-					spawn_wildlife(i)
-		elif frame.map_id != "mine" and ore.owner < 0:
-			move_wildlife(ore, step)
+				refresh_slot(i)
 	for p in frame.player_count:
 		if cutting(p):
 			var cargo: Dictionary = frame.cargo[p]
@@ -320,13 +251,12 @@ func tick(step: float) -> void:
 				frame.hooks[p].market = false
 			else:
 				locate_hook(frame.hooks[p],station)
-		var wildlife_income := floori(frame.wildlife[p] / 5.0) if FAUNA_ENABLED else 0
-		if frame.drill[p] > 0 or frame.tailings[p] > 0 or wildlife_income > 0:
+		if frame.drill[p] > 0 or frame.tailings[p] > 0:
 			frame.drill_time[p] += step
 			var payouts := floori((frame.drill_time[p] + 0.000001) / DRILL_PERIOD)
 			if payouts > 0:
 				frame.drill_time[p] = maxf(0.0, frame.drill_time[p] - payouts * DRILL_PERIOD)
-				credit(p, payouts * (5 * frame.drill[p] * frame.level + 2 * frame.tailings[p] + wildlife_income))
+				credit(p, payouts * (5 * frame.drill[p] * frame.level + 2 * frame.tailings[p]))
 		var hook: Dictionary = frame.hooks[p]
 		match starting_modes[p]:
 			"aim":
@@ -409,7 +339,7 @@ func tick(step: float) -> void:
 		total += income
 	while total >= threshold(frame.level):
 		frame.level += 1
-		if frame.level == 2 and frame.map_id == "mine":
+		if frame.level == 2:
 			for i in GEM_SLOTS:
 				add_slot()
 
@@ -572,14 +502,10 @@ func retract(hook: Dictionary, p: int, dt: float) -> void:
 				helper.mode = "back"
 				helper.leader = -1
 				hook.helper = -1
-			if frame.map_id == "mine":
-				# A generated rock keeps its grade through stealing, carrying and reloading.
-				var grade: int = ore.get("grade", posmod(roundi(ore.home.x)+roundi(ore.home.y)+ore.value,3))
-				frame.cargo[p] = {"kind":ore.kind, "base":payment, "gem_row":posmod(ore.value,2), "quote":cargo_quote(payment,grade,false),
-					"grade":grade,"opened":false, "inspected":false, "cut":false, "cut_left":0.0, "helper":helper_seat}
-			else:
-				pay_delivery(p,helper_seat,payment)
-				frame.wildlife[p] += 1
+			# A generated rock keeps its grade through stealing, carrying and reloading.
+			var grade: int = ore.get("grade", posmod(roundi(ore.home.x)+roundi(ore.home.y)+ore.value,3))
+			frame.cargo[p] = {"kind":ore.kind, "base":payment, "gem_row":posmod(ore.value,2), "quote":cargo_quote(payment,grade,false),
+				"grade":grade,"opened":false, "inspected":false, "cut":false, "cut_left":0.0, "helper":helper_seat}
 			ore.gone = true
 			ore.regen = TYPES[ore.kind][3]
 			ore.owner = -1
@@ -776,7 +702,7 @@ func restore_ground(data: Dictionary, count: int) -> bool:
 		c.inspected = c.get("inspected",false)
 		if not c.inspected is bool or (c.inspected and data.appraisal_xp[p] < LAMP_UNLOCK):
 			return false
-		if not TYPES.has(c.get("kind")) or MOTION_RATE.has(c.kind) or data.hooks[p].mode != "aim":
+		if not TYPES.has(c.get("kind")) or c.kind in FAUNA["lake"] or c.kind in FAUNA["burrow"] or data.hooks[p].mode != "aim":
 			return false
 		if not c.get("base") is int or c.base < 1 or c.base > 500 or c.get("grade") not in [0,1,2] or not c.get("opened") is bool:
 			return false
@@ -934,7 +860,7 @@ func restore(saved: Variant) -> bool:
 		rng.randomize()
 		migrated.rng_state = rng.state
 	frame = migrated
-	if not FAUNA_ENABLED and biome != "mine":
+	if biome != "mine":
 		for target in frame.ores:
 			if target.owner >= 0:
 				target.owner = -1
@@ -1014,7 +940,7 @@ func valid_target(ore: Variant, biome: String, count: int) -> bool:
 	if ore.has("value") and (not ore.value is int or ore.value < VALUE_RANGES[ore.kind].x or ore.value > VALUE_RANGES[ore.kind].y):
 		return false
 	if biome == "mine":
-		return not MOTION_RATE.has(ore.kind)
+		return ore.kind not in FAUNA["lake"] and ore.kind not in FAUNA["burrow"]
 	return ore.kind in FAUNA[biome] and ore.get("motion") is float and is_finite(ore.motion) and ore.get("facing") in [-1,1]
 
 func restore_sales(data: Dictionary, count: int) -> bool:

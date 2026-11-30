@@ -1,0 +1,7 @@
+[gd_scene load_steps=3 format=3]
+[ext_resource type="Script" path="res://first_shift/lan_shift.gd" id="1"]
+[ext_resource type="Script" path="res://first_shift/yard_art.gd" id="2"]
+[node name="LanShift" type="Node3D"]
+script = ExtResource("1")
+[node name="YardArt" type="Node3D" parent="."]
+script = ExtResource("2")

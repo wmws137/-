@@ -9,7 +9,7 @@
 .jewelStage,.jewelThumb{background:radial-gradient(ellipse at center,#294147,#111e29 76%);border:1px solid #536767;border-radius:5px}.jewelStage{margin:12px 0;text-align:center}.jewelStage canvas,.jewelThumb{image-rendering:pixelated}.jewelStage canvas{width:min(280px,100%);display:inline-block;background:transparent}.jewelThumb{width:112px;height:96px}.groundPad:has(.jewelThumb:not([hidden])){align-items:center}#gemCaption{color:#e1e5d6}#gemDialog::backdrop{background:#071713bb}
 #charter{grid-column:1/-1;background:#233d36;border-bottom:1px solid #617264}#stamps{font-weight:bold;color:#f1d68f;margin:5px 0}#openingDialog p{margin:10px 0;color:#e0e7d4}#openingSamples{padding:4px 12px;border-left:3px solid #9ad6b2;margin:12px 0}@media(min-width:501px) and (max-width:800px){#industry #shop{grid-row:2/4}}
 </style>
-<main><header><h1>多人抢矿</h1><div id="topbar" hidden><span id="where"></span> · <span id="time"></span><button id="exit">保存并收工</button></div></header><div id="work"><div id="field"><section id="orderBoard" hidden aria-label="收购店委托"><div class="ticketTitle"><small>收购店委托</small><strong id="orderName"></strong></div><span id="orderNeed"></span><b id="orderBonus"></b></section><section id="pit"><canvas width="960" height="600" aria-label="矿工的绞盘、摆钩与矿层"></canvas><div id="panel"><div id="card"></div></div></section><footer hidden><div id="triggers" class="row"></div><small id="round"></small><details id="saleLog" hidden><summary id="saleTitle"></summary><div id="saleDetails"></div></details></footer></div><aside id="industry" hidden><section id="charter"><h3 id="charterTitle">矿铺开业</h3><div id="stamps"></div><small id="nextStep"></small><button id="viewOpening" hidden>查看开业记录</button></section><section id="project"><h3>修复矿井升降机</h3><strong id="stageName"></strong><progress id="repairBar"></progress><small id="repairInfo" aria-live="polite"></small><div><span id="contributions"></span><button id="launch" class="primary" hidden>启动升降机</button></div></section><section id="shop"><h3>矿工钱包与设备</h3><div id="score" aria-label="选择要查看的矿工"></div><div id="crew"></div><details id="catalog"><summary>补给货单与操作</summary><p>点自己名下的「切换到补给轨道」，看准货箱按原出钩键。命中扣款，拉回入库。</p><small>强力油 · 20 金，三次巨金或石块回收加速一倍。<br>碎石图纸 · 35 金，下次交付石块建一台永久尾矿机，每 5 秒赚 2 金。<br>宝石抛光布 · 45 金，两次宝石售价增加 50%，最高 500 金。</small></details></section><section id="maps"><div id="rulePick"><button id="rules_party">派对争夺</button><button id="rules_coop">协作合拉</button><small id="ruleHint"></small></div><div id="siteChooser" hidden><h3>作业地图</h3><button id="map_mine">金矿井</button><button id="map_lake">地下渔场</button><button id="map_burrow">旧矿鼠道</button><small id="mapHint"></small></div><div id="progressInfo"><progress id="progress" value="0" max="300"></progress><small id="progressText"></small></div><small id="saveNote" role="status"></small></section></aside></div></main>
+<main><header><h1>多人抢矿</h1><div id="topbar" hidden><span id="where"></span> · <span id="time"></span><button id="exit">保存并收工</button></div></header><div id="work"><div id="field"><section id="orderBoard" hidden aria-label="收购店委托"><div class="ticketTitle"><small>收购店委托</small><strong id="orderName"></strong></div><span id="orderNeed"></span><b id="orderBonus"></b></section><section id="pit"><canvas width="960" height="600" aria-label="矿工的绞盘、摆钩与矿层"></canvas><div id="panel"><div id="card"></div></div></section><footer hidden><div id="triggers" class="row"></div><small id="round"></small><details id="saleLog" hidden><summary id="saleTitle"></summary><div id="saleDetails"></div></details></footer></div><aside id="industry" hidden><section id="charter"><h3 id="charterTitle">矿铺开业</h3><div id="stamps"></div><small id="nextStep"></small><button id="viewOpening" hidden>查看开业记录</button></section><section id="project"><h3>修复矿井升降机</h3><strong id="stageName"></strong><progress id="repairBar"></progress><small id="repairInfo" aria-live="polite"></small><div><span id="contributions"></span><button id="launch" class="primary" hidden>启动升降机</button></div></section><section id="shop"><h3>矿工钱包与设备</h3><div id="score" aria-label="选择要查看的矿工"></div><div id="crew"></div><details id="catalog"><summary>补给货单与操作</summary><p>点自己名下的「切换到补给轨道」，看准货箱按原出钩键。命中扣款，拉回入库。</p><small>强力油 · 20 金，三次巨金或石块回收加速一倍。<br>碎石图纸 · 35 金，下次交付石块建一台永久尾矿机，每 5 秒赚 2 金。<br>宝石抛光布 · 45 金，两次宝石售价增加 50%，最高 500 金。</small></details></section><section id="maps"><div id="rulePick"><button id="rules_party">派对争夺</button><button id="rules_coop">协作合拉</button><small id="ruleHint"></small></div><div id="progressInfo"><progress id="progress" value="0" max="300"></progress><small id="progressText"></small></div><small id="saveNote" role="status"></small></section></aside></div></main>
 <dialog id="openingDialog" aria-labelledby="openingTitle"><h2 id="openingTitle">矿铺正式开业</h2><p id="openingStats"></p><div id="openingSamples"></div><button id="keepMining" class="primary">继续经营</button></dialog><dialog id="gemDialog" aria-labelledby="gemHeading"><h2 id="gemHeading">切割台样品</h2><div class="jewelStage"><canvas id="sampleCanvas" width="96" height="82" aria-label="原创像素宝石展示"></canvas></div><p id="gemCaption" aria-live="polite"></p><div class="row"><button id="pickGreen">绿宝石</button><button id="pickRed">红宝石</button><button id="revealSample">重播切割</button><button id="closeGem">返回</button></div></dialog>
 <dialog id="giftDialog" style="background:#213731;color:#f4ead5;border:1px solid #839c88;border-radius:8px;padding:24px;width:min(340px,92vw)"><form id="giftForm" novalidate><h2 id="giftTitle">赠送金币</h2><p id="giftBalance"></p><label>收款人　<select id="giftTo"></select></label><p><label>金额（金）<input id="giftAmount" inputmode="numeric" autocomplete="off" placeholder="正整数" style="width:100%;padding:8px;font:inherit"></label></p><p id="giftError" aria-live="polite"></p><div class="row"><button id="giftSend" type="submit" class="primary">确认赠送</button><button id="giftCancel" type="button">取消</button></div></form></dialog>
 <script>
@@ -71,10 +71,6 @@ function addSupplyState(mine){
   for(const h of mine.hooks)Object.assign(h,{shopping:false,box:-1,oiled:false});
   mine.version=4;return mine;
 }
-const faunaEnabled=false;
-const sites={mine:'金矿井',lake:'地下渔场',burrow:'旧矿鼠道'};
-const wildlife={silver:['银鱼',18,34,14,210,4,1.05,'#aee3eb'],carp:['鲤鱼',38,62,18,170,6,.72,'#ff9968'],goldfin:['金鳍鱼',72,105,20,145,9,1.45,'#f1cc58'],gray:['灰鼠',20,36,14,205,4,.8,'#a7b4ae'],mole:['鼹鼠',42,68,18,165,6,.56,'#ce9b83'],goldback:['金背鼠',75,110,18,140,9,1.36,'#e7be65']};
-for(const [kind,[,lo,hi,r,speed,wait]] of Object.entries(wildlife)){types[kind]=[lo,speed,r];grades[kind]=[lo,hi];cooldown[kind]=wait;}
 function addCoop(mine){
   for(const h of mine.hooks){h.leader=-1;h.helper=-1;}
   mine.version=6;return mine;
@@ -167,46 +163,24 @@ function assistTarget(h,p,travel,hits,tracks){
     hits.push({p,leader:track.p,dist:t*travel,x:h.x+dx*t,y:h.y+dy*t});
   }
 }
-function addSites(mine){mine.site='mine';mine.reserve={};mine.caught=mine.hooks.map(()=>0);mine.version=5;return mine;}
-function animals(site){
-  const species=site==='lake'?['silver','carp','goldfin']:['gray','mole','goldback'];
-  return Array.from({length:8},(_,i)=>{const o=ore(species[i%3],119+(i%4)*227+randomInt(-16,16),250+Math.floor(i/4)*185+(i%2)*42);resetAnimal(o);return o;});
-}
-function resetAnimal(o){o.base=randomInt(...grades[o.kind]);o.clock=Math.random()*6.28;o.dir=1;o.owner=-1;o.gone=false;o.regen=0;moveAnimal(o,0);}
-function moveAnimal(o,dt){
-  const t=o.clock+=dt*wildlife[o.kind][6],prev=o.x;
-  if(['silver','carp','goldfin'].includes(o.kind)){o.x=o.homeX+Math.sin(t)*62;o.y=o.homeY+Math.sin(t*1.7)*15;}
-  else {const pause=o.kind==='mole'?.65:o.kind==='goldback'?.22:.45;
-    const leg=Math.floor(t),stride=Math.min(1,(t-leg)/(1-pause));
-    o.x=o.homeX+((leg%2?1-stride:stride)-.5)*116;o.y=o.homeY-Math.abs(Math.sin(stride*Math.PI*5))*5;}
-  if(Math.abs(o.x-prev)>.001)o.dir=Math.sign(o.x-prev);
-}
-function switchSite(site){
-  if((!faunaEnabled&&site!=='mine')||!Object.hasOwn(sites,site)||site===game.site||game.hooks.some(h=>h.mode!=='aim'))return;
-  game.reserve[game.site]=game.ores;game.ores=game.reserve[site]??animals(site);delete game.reserve[site];game.site=site;
-  for(const h of game.hooks)h.shopping=false;feedback=[];save();updateUI();
-}
 function newMine(){
   const ores=[];
   for(let i=0;i<16;i++)newOreSlot(ores);
-  return addCharter(workshop(appraisal(sharedRigs(addOrders(addSurface(addRules(addCoop(addSites(addSupplyState({project:{stage:0,paid:0,gems:0,launched:false},level:1,scores:Array(count).fill(0),wallet:Array(count).fill(0),winch:Array(count).fill(0),drill:Array(count).fill(0),drillTime:Array(count).fill(0),phase:'play',ores,
-    hooks:origins.map(x=>({x,y:WINCH_Y+REST_LENGTH,angle:0,swingTime:0,mode:'aim',load:-1}))}))),'party')))))));
+  return addCharter(workshop(appraisal(sharedRigs(addOrders(addSurface(addRules(addCoop(addSupplyState({project:{stage:0,paid:0,gems:0,launched:false},level:1,scores:Array(count).fill(0),wallet:Array(count).fill(0),winch:Array(count).fill(0),drill:Array(count).fill(0),drillTime:Array(count).fill(0),phase:'play',ores,
+    hooks:origins.map(x=>({x,y:WINCH_Y+REST_LENGTH,angle:0,swingTime:0,mode:'aim',load:-1}))})),'party')))))));
 }
 function restorePlayableSite(s){
-  if(!faunaEnabled&&s.site!=='mine'){
-    // Release unlanded animals back into the archived habitat; paid crates stay in transit.
-    for(const o of s.ores)if(o.owner>=0)Object.assign(o,{owner:-1,x:o.homeX,y:o.homeY,stolen:false});
-    s.reserve[s.site]=s.ores;
-    s.ores=s.reserve.mine||[];delete s.reserve.mine;s.site='mine';
+  if(s.site&&s.site!=='mine'){
+    s.ores=s.reserve?.mine||[];
     while(s.ores.length<(s.level>=2?18:16))newOreSlot(s.ores,s.ores.length>=16);
     s.hooks.forEach((h,p)=>{if(h.box>=0)return;
       Object.assign(h,{mode:'aim',load:-1,shopping:false,oiled:false,helper:-1,leader:-1,x:origins[p]+Math.sin(h.angle)*REST_LENGTH,y:WINCH_Y+Math.cos(h.angle)*REST_LENGTH});
     });
   }
-  if(!faunaEnabled)for(const bag of s.bags)if(/捕获|鱼群|鼠群/.test(bag.message))bag.message='';
+  for(const bag of s.bags)if(/捕获|鱼群|鼠群/.test(bag.message))bag.message='';
+  delete s.site;delete s.reserve;delete s.caught;
   return s;
 }
-function wildlifeIncome(p){return faunaEnabled?Math.floor(game.caught[p]/5):0;}
 function saveKey(mode){return 'doublemine-v2-'+mode+(count===2?'':'-'+count);}
 function readSave(mode){
   try{
@@ -216,7 +190,7 @@ function readSave(mode){
       for(const o of s.ores){o.base=types[o.kind][0];o.gemSlot=o.kind==='gem';}
       s.project={stage:0,paid:0,gems:0,launched:false};s.version=3;
     }
-    if(s.version<4)addSupplyState(s);if(s.version<5)addSites(s);if(s.version<6)addCoop(s);if(s.version<7)addRules(s,'coop');if(s.version<8)addSurface(s,true);if(s.version<9)addOrders(s);if(s.version<10)sharedRigs(s);if(s.version<11)appraisal(s);if(s.version<12)workshop(s);if(s.version<13)addCharter(s);for(const person of s.ground)person.dir=0;return restorePlayableSite(s);
+    if(s.version<4)addSupplyState(s);if(s.version<6)addCoop(s);if(s.version<7)addRules(s,'coop');if(s.version<8)addSurface(s,true);if(s.version<9)addOrders(s);if(s.version<10)sharedRigs(s);if(s.version<11)appraisal(s);if(s.version<12)workshop(s);if(s.version<13)addCharter(s);for(const person of s.ground)person.dir=0;return restorePlayableSite(s);
   }catch{return null;}
 }
 function save(){
@@ -234,7 +208,6 @@ function apply(p,action){
     if(p===0&&game.hooks.every(h=>h.mode==='aim')){game.rules=action.slice(6);save();updateUI();}
     return;
   }
-  if(action.startsWith('map_')){if(p===0)switchSite(action.slice(4));return;}
   const miner=game.ground[p],hook=game.hooks[p];
   if(action==='move_left'||action==='move_right'||action==='move_stop'){
     miner.dir=hook.mode==='aim'&&!(miner.cargo?.workLeft>0)?(action==='move_left'?-1:action==='move_right'?1:0):0;return;
@@ -288,7 +261,7 @@ function growVein(){
   const total=totalEarned();
   while(total>=nextLevel(game.level)){
     game.level++;
-    if(game.level===2){const mine=game.site==='mine'?game.ores:game.reserve.mine;newOreSlot(mine,true);newOreSlot(mine,true);}
+    if(game.level===2){newOreSlot(game.ores,true);newOreSlot(game.ores,true);}
   }
 }
 function extend(h,p,dt,hits,tracks){
@@ -327,14 +300,8 @@ function retract(h,p,dt){
     Object.assign(game.shelf[h.box],{owner:-1,wait:8});
   }else if(o){
     let value=saleValue(o);
-    if(wildlife[kind]){
-      game.caught[p]++;if(game.caught[p]%5===0)bag.message='捕获订单升级 · 每5秒收益 +1 金';
-      if(h.helper>=0){const share=Math.floor(value/5);deposit(h.helper,share,'助拉');value-=share;game.bags[h.helper].message='合拉捕获分得 '+share+' 金';}
-      deposit(p,value,'捕获');
-    }else{
-      if(kind==='gem'&&bag.polish){bag.polish--;value=Math.min(500,Math.floor(value*1.5));}
-      game.ground[p].cargo={kind,base:value,hue:o.base%2,grade:fixedGrade(o),opened:false,helper:h.helper};bag.message='已扛起原石 · 搬到任一侧收购店';
-    }
+    if(kind==='gem'&&bag.polish){bag.polish--;value=Math.min(500,Math.floor(value*1.5));}
+    game.ground[p].cargo={kind,base:value,hue:o.base%2,grade:fixedGrade(o),opened:false,helper:h.helper};bag.message='已扛起原石 · 搬到任一侧收购店';
     if(h.helper>=0){Object.assign(game.hooks[h.helper],{mode:'back',leader:-1});h.helper=-1;}
     Object.assign(o,{x:o.homeX,y:o.homeY,gone:true,owner:-1,stolen:false,regen:cooldown[kind]});
   }
@@ -352,10 +319,9 @@ function tick(dt){
   for(const slot of game.shelf)slot.wait=Math.max(0,slot.wait-dt);
   for(const o of game.ores){
     if(o.owner!==-1)continue;
-    if(o.gone){o.regen=Math.max(0,o.regen-dt);if(o.regen<1e-8){if(wildlife[o.kind])resetAnimal(o);else refill(o,game.ores);}}
-    else if(wildlife[o.kind])moveAnimal(o,dt);
+    if(o.gone){o.regen=Math.max(0,o.regen-dt);if(o.regen<1e-8)refill(o,game.ores);}
   }
-  for(let p=0;p<count;p++){if(!game.drill[p]&&!game.bags[p].mill&&!wildlifeIncome(p))continue;game.drillTime[p]+=dt;if(game.drillTime[p]>=5-1e-8){game.drillTime[p]=Math.max(0,game.drillTime[p]-5);deposit(p,5*game.drill[p]*game.level+2*game.bags[p].mill+wildlifeIncome(p),'设备');}}
+  for(let p=0;p<count;p++){if(!game.drill[p]&&!game.bags[p].mill)continue;game.drillTime[p]+=dt;if(game.drillTime[p]>=5-1e-8){game.drillTime[p]=Math.max(0,game.drillTime[p]-5);deposit(p,5*game.drill[p]*game.level+2*game.bags[p].mill,'设备');}}
 
   const tracks=[];
   const outgoing=[];
@@ -456,21 +422,6 @@ function drawShelf(){
   });ctx.restore();
 }
 function oval(x,y,rx,ry,color){ctx.fillStyle=color;ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);ctx.fill();}
-function habitat(){
-  const lake=game.site==='lake',gradient=ctx.createLinearGradient(0,154,0,600);
-  gradient.addColorStop(0,lake?'#326974':'#654b3d');gradient.addColorStop(1,lake?'#112f45':'#392f2b');
-  ctx.fillStyle=gradient;ctx.fillRect(0,154,960,446);
-  if(lake){for(let j=0;j<4;j++){const path=[];for(let x=0;x<=960;x+=12)path.push([x,160+j*4+Math.sin(x/42+j)*2]);stroke(path,'#75afa27a',1.4);}for(let i=0;i<35;i++){const x=(i*143)%960;stroke([[x,599],[x-5,579-i%13],[x+5,560-i%27]],'#377369',3);}}
-  else {for(const y of [250,292,435,477]){stroke([[0,y+13],[960,y+13]],'#291f1f',30);stroke([[0,y+17],[960,y+17]],'#5b473b',2);}for(let i=0;i<16;i++){const x=(i*197)%960;stroke([[x,156],[x+6,172+i%6],[x-2,189+i%15]],'#80604a',2);}}
-}
-function drawAnimal(o){
-  const data=wildlife[o.kind],name=data[0],color=data[7],r=data[3];ctx.save();ctx.translate(o.x,o.y);ctx.scale(o.dir||1,1);
-  if(game.site==='lake'){
-    polygon([[-r*.7,0],[-r*1.55,-r*.6],[-r*1.4,r*.57]],color);oval(0,0,r,r*.57,color);
-    polygon([[-4,-r*.42],[1,-r*.91],[7,-r*.42]],o.kind==='goldfin'?'#fff6a4':color);stroke([[0,-4],[3,0],[0,5]],'#366473',1.7);
-  }else{stroke([[-r*.7,2],[-r*1.4,-1],[-r*1.7,-7],[-r*1.9,-6]],'#deac94',2);oval(-2,0,r,r*.66,color);oval(r*.55,-2,r*.53,r*.5,color);oval(r*.42,-r*.5,o.kind==='mole'?2:4,o.kind==='mole'?2:4,'#e0b7a3');oval(r*1.05,0,3,2,'#f2b4a2');oval(-r*.5,r*.5,4,2,'#d4ac92');}
-  oval(r*.62,-3,2,2,'#182b28');ctx.restore();ctx.textAlign='center';ctx.fillStyle='#f4edce';ctx.font='bold 12px sans-serif';ctx.fillText(name+' · '+saleValue(o),o.x,o.y+r+13);ctx.textAlign='start';
-}
 let lastPulse=0,pulseTime=0;
 function pulse(x,y,text){game.contact={id:(game.contact?.id||0)+1,x,y,text};}
 function drawContact(){
@@ -513,7 +464,6 @@ function paintGemViews(now){
 }
 function draw(){
   ctx.clearRect(0,0,960,600);
-  if(game.site!=='mine')habitat();
   drawLift(game.project);
   origins.forEach((x,p)=>{
     const side=p%2?1:-1;ctx.save();ctx.translate(x,145);ctx.scale(side,1);
@@ -535,7 +485,7 @@ function draw(){
   });
   const points=[[-.96,-.15],[-.57,-.8],[.14,-.92],[.81,-.53],[.96,.14],[.39,.86],[-.46,.88],[-.91,.46]];
   for(const o of game.ores){
-    if(o.gone)continue;if(wildlife[o.kind]){drawAnimal(o);continue;}
+    if(o.gone)continue;
     const r=types[o.kind][2];ctx.save();ctx.translate(o.x,o.y);ctx.scale(r,r);polygon(points,'#829186');polygon([points[0],points[1],points[2],[-.16,-.15]],'#b8c1ad');polygon([[-.16,-.15],points[3],points[4],points[5],points[6]],'#596f64');stroke([...points,points[0]],'#152c27',2/r);ctx.restore();
     const band=o.base>=72?2:o.base>=32?1:0;const tint=['#c0d1c2','#83dcd8','#f6cf7b'][band];
     ctx.save();ctx.globalAlpha=.65+.35*Math.sin(performance.now()*.002+o.homeX);
@@ -602,7 +552,7 @@ function updateUI(){
   el('score').hidden=!playing;if(!playing){el('time').textContent='';return;}prepareHud();
   el('panel').hidden=true;
   if(selectedMiner<0||selectedMiner>=count)selectedMiner=mySeat;
-  const key=JSON.stringify([role,game.wallet,game.level,game.winch,game.drill,game.scores,game.project,game.charter,game.rules,game.site,game.caught,game.appraised,game.tables,game.contractCount,game.lastSale,game.bags,game.hooks.map(h=>[h.shopping,h.mode,h.rig]),game.ground.map((m,p)=>[nearbyRig(p),nearShop(p),m.cargo]),saveMessage]);if(key===lastPanel)return;lastPanel=key;
+  const key=JSON.stringify([role,game.wallet,game.level,game.winch,game.drill,game.scores,game.project,game.charter,game.rules,game.appraised,game.tables,game.contractCount,game.lastSale,game.bags,game.hooks.map(h=>[h.shopping,h.mode,h.rig]),game.ground.map((m,p)=>[nearbyRig(p),nearShop(p),m.cargo]),saveMessage]);if(key===lastPanel)return;lastPanel=key;
   const order=currentOrder();el('orderName').textContent=order.name;el('orderNeed').textContent=order.need;el('orderBonus').textContent='赏金 +'+order.bonus+' 金';
   const receipt=game.lastSale;el('saleLog').hidden=!receipt;
   if(receipt){el('saleTitle').textContent='最近成交　P'+(receipt.seller+1)+' 实收 '+receipt.take+' 金';
@@ -610,10 +560,8 @@ function updateUI(){
   const busy=game.hooks.some(h=>h.mode!=='aim');
   for(const rule of ['party','coop']){const b=el('rules_'+rule);b.disabled=role==='guest'||busy||game.rules===rule;b.setAttribute('aria-pressed',String(game.rules===rule));}
   el('ruleHint').textContent=game.rules==='party'?'碰钩双返；瞄准「可截货」圈夺货一次。':'瞄准「可接钩」圈，合拉并分享收入。';
-  for(const site of Object.keys(sites)){const b=el('map_'+site);b.disabled=role==='guest'||busy||site===game.site;b.setAttribute('aria-pressed',String(site===game.site));}
-  el('mapHint').textContent=(role==='guest'?'房主选择地图。':busy?'等全员收钩后可换图。':'')+({mine:'采矿与交付工程宝石。',lake:'预判游向，提前出钩截住鱼群。',burrow:'看准跑停节奏，在鼠群歇脚时出钩。'})[game.site];
   const total=totalEarned(),goal=nextLevel(game.level);
-  el('where').textContent=sites[game.site];el('time').textContent='矿脉 Lv.'+game.level;el('progress').max=goal;el('progress').value=total;
+  el('where').textContent='金矿井';el('time').textContent='矿脉 Lv.'+game.level;el('progress').max=goal;el('progress').value=total;
   el('progressText').textContent='累计 '+total+' / '+goal+' 金 · '+(game.level===1?'开启宝石矿点':'下一层产值 ×'+(game.level+1));
   const project=game.project,task=works[project.stage],book=game.charter;
   const checklist=[project.launched,!!book.samples[0],!!book.samples[1]];
@@ -638,7 +586,6 @@ function updateUI(){
     market.id='market'+p;market.textContent=hook.shopping?'订货中 · 返回采矿':'切换到补给轨道';market.disabled=!owns||!canDig(p);market.setAttribute('aria-pressed',String(hook.shopping));
     const held=[['强力油',bag.oil],['图纸',bag.plan],['抛光布',bag.polish],['尾矿机',bag.mill]].filter(([,n])=>n>0).map(([name,n])=>name+' ×'+n);
     if(game.tables[p])held.push('私人切割台');
-    if(faunaEnabled&&game.caught[p])held.push('捕获 '+game.caught[p]+' 只');
     section.querySelector('.bag').textContent=[held.join(' · '),bag.message].filter(Boolean).join(' ｜ ');
     section.querySelector('small').textContent='回收 ×'+(1+game.winch[p]*.25)+'　设备 +'+(5*game.drill[p]*game.level+2*bag.mill)+' 金 / 5 秒';
     ['winch','drill'].forEach((kind,i)=>{const cost=price(kind,game[kind][p]);const b=section.querySelectorAll('button')[i];b.id=kind+p;b.textContent=(kind==='winch'?'绞盘':'钻机')+' Lv.'+(game[kind][p]+1)+' · '+cost+' 金';b.disabled=!owns||game.wallet[p]<cost;b.title=kind==='winch'?'每级提升基础回收速度 25%':'每级每 5 秒产出 '+(5*game.level)+' 金';});
@@ -669,11 +616,9 @@ function updateUI(){
       el('carry'+p).textContent=(c.cut?'切割成品 ｜ ':'')+(c.opened?'原石价 '+raw+' → '+qualities[c.grade]+' '+price+' 金':'原石报价 '+price+' 金 · 开石可能升价或折价')+(bonus?' ｜ 赏金 +'+bonus:'')+(share?' ｜ 助手分成 −'+share:'')+(c.cut&&!game.charter.samples[gemHue(c)]?' ｜ 出售可登记'+(gemHue(c)?'红':'绿')+'色成品':'')+(c.inspected&&!c.opened?' ｜ '+lamplight(c):'')+(game.appraised[p]<3?' ｜ 开石 '+game.appraised[p]+'/3 解锁验石灯':'');
     }else el('carry'+p).textContent=c?'扛着原石 · 搬到左右收购店':moves+' 移动 · '+(nearRig(p)?(nearbyRig(p)+1)+' 号'+rigName(nearbyRig(p))+' · '+(availableRig(p)?(nearbyRig(p)%2===0?'碎金/金块':'巨金/石块')+'回收 ×1.35':'正在使用'):'走近任意空闲矿机');
   });
-  el('round').textContent=game.hooks.some(h=>h.shopping)?'补给轨道 · 用原出钩键瞄准带价货箱':game.site!=='mine'?sites[game.site]+' · 捕获五只，永久增加订单收入':game.level===1?'售出后在新位置补矿':'宝石矿点已开启 · 全矿产值 ×'+game.level;
+  el('round').textContent=game.hooks.some(h=>h.shopping)?'补给轨道 · 用原出钩键瞄准带价货箱':game.level===1?'售出后在新位置补矿':'宝石矿点已开启 · 全矿产值 ×'+game.level;
 }
 for(const rule of ['party','coop'])el('rules_'+rule).onclick=()=>act(0,'rules_'+rule);
-el('siteChooser').hidden=!faunaEnabled;
-for(const site of Object.keys(sites))el('map_'+site).onclick=()=>act(0,'map_'+site);
 el('viewOpening').onclick=()=>{
   const book=game.charter;if(!book.opening)return;
   el('openingStats').textContent='首趟升井完成。开业时累计产值 '+book.opening.production+' 金，已交付 '+book.opening.orders+' 单委托。';

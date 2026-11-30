@@ -61,9 +61,6 @@ var open_seat := -1
 var wallets: Array[Label] = []
 var rate_labels: Array[Label] = []
 var gear: Array[Button] = []
-const MAP_IDS := ["mine","lake","burrow"]
-const MAP_NAMES := ["矿井","湖泊","鼠穴"]
-var map_buttons: Array[Button] = []
 var map_notice: Label
 var rules_button: Button
 var last_contest_id := -1
@@ -81,7 +78,6 @@ var gift_expiry := 0
 const GIFT_ERRORS := {"amount":"请输入有效的正整数。", "funds":"钱包余额不足。", "self":"请选择另一名矿工。", "recipient":"收款人无效。", "overflow":"收款钱包已满。", "sender":"当前席位无法赠金。"}
 var last_assist_id := -1
 var assist_expiry := 0
-var last_wildlife: Array = []
 var market_buttons: Array[Button] = []
 var inventory_labels: Array[Label] = []
 const RECEIPT := {"funds":"余额不足", "reserved":"已付款 · 回收中", "miss":"未钩中补给", "oil":"油已到货", "blueprint":"图纸已到货", "polish":"抛光布已到货"}
@@ -576,8 +572,6 @@ func refresh() -> void:
 		inspection.clear()
 		lamp_status.clear()
 		sale.clear()
-		map_buttons.clear()
-		last_wildlife.clear()
 		inventory_labels.clear()
 		project_actions.clear()
 		last_earned.clear()
@@ -592,7 +586,6 @@ func refresh() -> void:
 			last_gift_id = state.frame.get("last_gift",{}).get("id",-1)
 			gift_expiry = 0
 			last_earned = state.frame.earned.duplicate()
-			last_wildlife = state.frame.wildlife.duplicate()
 			hud()
 	if active:
 		update_hud()
@@ -756,10 +749,6 @@ func hud() -> void:
 	depth_bar = ColorRect.new()
 	depth_bar.color = GOLD
 	track.add_child(depth_bar)
-	for i in (MAP_IDS.size() if Core.FAUNA_ENABLED else 0):
-		var selector := button(MAP_NAMES[i],Rect2(573+i*65,4,60,29),act.bind(0,"map_"+MAP_IDS[i]))
-		selector.add_theme_font_size_override("font_size",14)
-		map_buttons.append(selector)
 	rules_button = button("",Rect2(457,20,108,30),toggle_rules,GOLD)
 	rules_button.add_theme_font_size_override("font_size",14)
 	map_notice = text_at("",Rect2(555,32,282,24),13,PAPER,HORIZONTAL_ALIGNMENT_CENTER)
@@ -950,10 +939,6 @@ func update_hud() -> void:
 	if is_instance_valid(gift_popup) and gift_sender >= 0:
 		gift_title.text = "P%d 赠金　钱包 %d 金" % [gift_sender+1,f.wallet[gift_sender]]
 	var busy: bool = f.hooks.any(func(h): return h.mode != "aim")
-	for i in (MAP_IDS.size() if Core.FAUNA_ENABLED else 0):
-		var selected: bool = f.map_id == MAP_IDS[i]
-		map_buttons[i].disabled = selected or busy or session == "client"
-		map_buttons[i].text = ("● " if selected else "") + MAP_NAMES[i]
 	var party: bool = f.rules == "party"
 	rules_button.text = "派对争夺" if party else "协作合拉"
 	rules_button.disabled = busy or session == "client"
@@ -1041,12 +1026,7 @@ func update_hud() -> void:
 				rate_labels[p].text = ("%d号机 · " % (machine+1)) + rate_labels[p].text
 		elif not at_machine and hook.mode=="aim":
 			rate_labels[p].text = (WALK_HINTS[p] if session=="local" else "A/D") + " 找空闲机"
-		var captures: int = f.wildlife[p]
-		var wildlife_income := floori(float(captures)/5.0) if Core.FAUNA_ENABLED else 0
-		var income: int = 5 * f.drill[p] * f.level + 2 * f.tailings[p] + wildlife_income
-		var milestone := wildlife_income > floori(float(last_wildlife[p])/5.0)
-		if f.map_id != "mine" and receipt=="":
-			rate_labels[p].text += " · 捕获 %d/5" % (captures % 5)
+		var income: int = 5 * f.drill[p] * f.level + 2 * f.tailings[p]
 		if hook.get("helper",-1)>=0:
 			rate_labels[p].text = "与 P%d 合拉中" % (int(hook.helper)+1)
 		elif hook.get("leader",-1)>=0:
@@ -1076,7 +1056,6 @@ func update_hud() -> void:
 				rate_labels[p].text = "已赠 P%d　%d 金" % [transfer.recipient+1,transfer.amount]
 		if Time.get_ticks_msec() < sale_until[p]:
 			rate_labels[p].text = "成交实收 %d 金" % f.sales[p].net
-		last_wildlife[p] = captures
 		inventory_labels[p].text = "油%d 图%d 布%d 尾矿机%d · %d金/5秒" % [f.oil[p],f.blueprint[p],f.polish[p],f.tailings[p],income]
 		if save_failed:
 			inventory_labels[p].text += " · 存档失败"
@@ -1084,7 +1063,7 @@ func update_hud() -> void:
 		var gain: int = f.earned[p] - last_earned[p]
 		if gain > 0:
 			var pos: Vector2 = art.position + Vector2(f.hooks[p].origin) * art.scale
-			var tag := text_at("捕获满5 · 永久+1金/5秒" if milestone else ("+%d 金" % gain),Rect2(Vector2(clampf(pos.x-65,5,750),pos.y-32),Vector2(200,28)),16,COLORS[p])
+			var tag := text_at("+%d 金" % gain,Rect2(Vector2(clampf(pos.x-65,5,750),pos.y-32),Vector2(200,28)),16,COLORS[p])
 			var motion := tag.create_tween().set_parallel(true)
 			motion.tween_property(tag,"position:y",tag.position.y-18,0.65)
 			motion.tween_property(tag,"modulate:a",0.0,0.35).set_delay(0.3)

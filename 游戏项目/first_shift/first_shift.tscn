@@ -1,0 +1,32 @@
+[gd_scene load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://first_shift/shift.gd" id="1"]
+[ext_resource type="Script" path="res://first_shift/yard_art.gd" id="2"]
+
+[ext_resource type="Script" path="res://first_shift/world_storage.gd" id="save"]
+
+[ext_resource type="Script" path="res://first_shift/cutting_bench.gd" id="bench"]
+[ext_resource type="Script" path="res://first_shift/cabinet.gd" id="cab"]
+[ext_resource type="Script" path="res://first_shift/mine_journey.gd" id="journey"]
+
+[ext_resource type="Script" path="res://first_shift/auto_miner.gd" id="auto"]
+
+[node name="FirstShift" type="Node3D"]
+script = ExtResource("1")
+
+[node name="YardArt" type="Node3D" parent="."]
+script = ExtResource("2")
+
+[node name="SaveManager" type="CanvasLayer" parent="."]
+script = ExtResource("save")
+
+[node name="CuttingBench" type="Node3D" parent="."]
+script = ExtResource("bench")
+
+[node name="Cabinet" type="Node3D" parent="."]
+script = ExtResource("cab")
+
+[node name="MineJourney" type="Node3D" parent="."]
+script = ExtResource("journey")
+[node name="AutoMiner" type="Node3D" parent="."]
+script = ExtResource("auto")

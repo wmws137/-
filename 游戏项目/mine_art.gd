@@ -171,32 +171,12 @@ func _draw_lift() -> void:
 func _draw_mine() -> void:
 	draw_rect(Rect2(0, 0, 960, 600), Color("283e3b"))
 	var palette := [Color("354a42"), Color("30463f"), Color("2e423e"), Color("2b3c39"), Color("273836"), Color("233432"), Color("202f2e")]
-	var biome: String = frame.get("map_id","mine")
-	if biome == "lake":
-		palette = [Color("347479"),Color("2d696f"),Color("285e66"),Color("24555e"),Color("214d56"),Color("1c444e"),Color("1a3d46")]
-	elif biome == "burrow":
-		palette = [Color("795c43"),Color("70553f"),Color("684f3c"),Color("604937"),Color("584334"),Color("523f31"),Color("49382c")]
 	for i in range(seams.size()):
 		var border := seams[i].duplicate()
 		border.append(Vector2(960, 640))
 		border.append(Vector2(0, 640))
 		draw_colored_polygon(border, palette[i])
 		draw_polyline(seams[i], Color("68807165"), 1.5, true)
-	if biome == "lake":
-		for i in 16:
-			var seed_pos := Vector2(26+(i*197)%904,237+(i*83)%302)
-			draw_arc(seed_pos,2+i%4,0,TAU,12,Color("98d6d777"),1.3,true)
-			draw_circle(seed_pos+Vector2(3,-9),1.4,Color("bddfdc77"))
-		for i in 13:
-			var x := 19.0+i*77
-			draw_polyline(PackedVector2Array([Vector2(x,600),Vector2(x-6,581),Vector2(x+3,566),Vector2(x,550+i%4*5)]),Color("568d77"),4,true)
-	elif biome == "burrow":
-		for i in 5:
-			var x := 47+i*208
-			var y := 230+(i*71)%243
-			draw_arc(Vector2(x,y),24,PI,TAU,16,Color("9e7958"),4,true)
-			draw_circle(Vector2(x,y),20,Color("453628"))
-			draw_rect(Rect2(x-22,y+8,44,12),Color("755940"))
 	# Fissures follow the strata. Keep the central playfield quiet beneath the gold.
 	for i in range(24):
 		var x := float((i * 173 + 27) % 933)
@@ -264,24 +244,10 @@ func _draw_miner(p: int) -> void:
 func _draw_ore(ore: Dictionary) -> void:
 	var pos: Vector2 = ore["pos"]
 	var radius: float = ore["radius"]
-	var kind: String = ore["kind"]
 	var owner_index: int = ore["owner"]
-	if frame.get("map_id","mine") == "mine":
-		_draw_mineral(pos,radius,int(ore.value))
-	else:
-		_draw_animal(ore)
+	_draw_mineral(pos,radius,int(ore.value))
 	if owner_index >= 0 and owner_index < PLAYER_COLORS.size():
 		draw_arc(pos,radius+3,PI*1.10,PI*1.90,18,PLAYER_COLORS[owner_index],2.5,true)
-	if frame.map_id == "mine": return
-	var amount := str(Core.delivery_value(ore.value,frame.level))
-	var font := ThemeDB.fallback_font
-	var label_width := font.get_string_size(amount,HORIZONTAL_ALIGNMENT_LEFT,-1,14).x + 6.0
-	var label_x := clampf(pos.x + radius * 0.54,3.0,957.0 - label_width)
-	var label_y := minf(pos.y+radius*0.54,573.0)
-	draw_rect(Rect2(label_x,label_y,label_width,17),Color("192b29e1"))
-	draw_string(font,Vector2(label_x+3,label_y+13.0),amount,HORIZONTAL_ALIGNMENT_LEFT,-1,14,Color("e1ceaa"))
-	if owner_index >= 0 and owner_index < PLAYER_COLORS.size():
-		draw_arc(pos, radius + 3, PI * 1.10, PI * 1.90, 18, PLAYER_COLORS[owner_index], 2.5, true)
 
 func _draw_mineral(pos: Vector2, radius: float, value: int) -> void:
 	var body := Color("85918a")
@@ -304,35 +270,6 @@ func _draw_mineral(pos: Vector2, radius: float, value: int) -> void:
 		var shine := 2.0+absf(sin(Time.get_ticks_msec()*0.0025+float(pos.x)+n))*2.0
 		draw_line(mark-Vector2(shine,0),mark+Vector2(shine,0),Color("ffe0a2"),1.4,true)
 		draw_line(mark-Vector2(0,shine),mark+Vector2(0,shine),Color("fff4c7"),1.4,true)
-
-func _draw_animal(target: Dictionary) -> void:
-	var kind: String = target.kind
-	var fish: bool = frame.map_id == "lake"
-	var colors := {"silverfish":Color("bde1dc"),"carp":Color("e28f69"),"goldfin":Color("ffd475"),"graymouse":Color("b7afa6"),"mole":Color("94695e"),"goldback":Color("dfbb73")}
-	var skin: Color = colors.get(kind,Color.WHITE)
-	var r: float = target.radius
-	var pulse := sin(Time.get_ticks_msec()*0.008+float(target.home.x))*0.14 if target.owner<0 else 0.0
-	draw_set_transform(target.pos,0,Vector2(float(target.get("facing",1))*r,r))
-	if fish:
-		draw_colored_polygon(PackedVector2Array([Vector2(-0.48,0),Vector2(-1.24,-0.54+pulse),Vector2(-1.12,0.55+pulse)]), skin.darkened(0.18))
-		draw_colored_polygon(PackedVector2Array([Vector2(-0.8,0),Vector2(-0.39,-0.43),Vector2(0.18,-0.53),Vector2(0.87,-0.16),Vector2(1.04,0.05),Vector2(0.61,0.34),Vector2(-0.15,0.43)]),skin)
-		draw_line(Vector2(-0.38,0.22),Vector2(0.67,0.12),skin.lightened(0.35),0.1,true)
-		if kind == "carp":
-			draw_arc(Vector2(0.10,0.05),0.25,-1.55,1.45,10,skin.darkened(0.38),0.1,true)
-			draw_line(Vector2(0.85,0.15),Vector2(1.13,0.36),skin,0.074,true)
-		elif kind == "goldfin":
-			draw_colored_polygon(PackedVector2Array([Vector2(-0.49,-0.25),Vector2(-0.20,-0.93),Vector2(0.20,-0.41)]),skin.lightened(0.25))
-	else:
-		draw_polyline(PackedVector2Array([Vector2(-0.55,0.15),Vector2(-1.18,0.25+pulse),Vector2(-1.59,-0.08+pulse)]),Color("cf9e90"),0.12,true)
-		draw_colored_polygon(PackedVector2Array([Vector2(-0.86,0.11),Vector2(-0.72,-0.36),Vector2(-0.18,-0.65),Vector2(0.38,-0.55),Vector2(0.72,-0.29),Vector2(1.14,0.07),Vector2(0.62,0.37),Vector2(-0.44,0.41)]),skin)
-		draw_circle(Vector2(0.28,-0.46),0.26 if kind!="mole" else 0.13,skin.lightened(0.25),true,-1,true)
-		draw_circle(Vector2(1.04,0.04),0.105,Color("d9a39a"),true,-1,true)
-		draw_line(Vector2(-0.36,0.35),Vector2(-0.55,0.52+pulse),INK,0.12,true)
-		draw_line(Vector2(0.34,0.31),Vector2(0.56,0.50-pulse),INK,0.12,true)
-		if kind == "mole": draw_line(Vector2(0.35,0.15),Vector2(0.75,0.28),Color("e3b6a3"),0.28,true)
-		elif kind == "goldback": draw_line(Vector2(-0.56,-0.28),Vector2(0.12,-0.46),Color("ffe59f"),0.17,true)
-	draw_circle(Vector2(0.57,-0.14),0.12,INK,true,-1,true)
-	draw_set_transform(Vector2.ZERO,0,Vector2.ONE)
 
 func _draw_coupling(hook: Dictionary, seat: int) -> void:
 	var tip: Vector2 = hook.tip
