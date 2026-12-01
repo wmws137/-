@@ -78,26 +78,46 @@ func _exit_tree() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and captured:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
 		set_capture(false)
 
+func clear_player_input() -> void:
+	jump_requested = false
+	cancel_dig()
+	left_down = false
+	dig_action = false
+	drop_action = false
+	shop_action = false
+	slot_action = -2
+
 func set_capture(active: bool) -> void:
+	# Web pointer lock requires a canvas gesture and is granted asynchronously.
+	# Returning from a menu waits for that gesture too.
+	if OS.has_feature("web"):
+		active = false
 	captured = active
 	if not active:
-		jump_requested = false
-		cancel_dig()
-		left_down = false
-		dig_action = false
+		clear_player_input()
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if active else Input.MOUSE_MODE_VISIBLE
 
+func sync_web_capture() -> void:
+	if OS.has_feature("web"):
+		var locked := Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
+		if captured and not locked:
+			clear_player_input()
+		captured = locked
+
 func _input(event: InputEvent) -> void:
+	sync_web_capture()
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
 		set_capture(not captured)
 		return
-	if event is InputEventMouseButton and event.pressed and not captured:
-		set_capture(true)
-		return
 	if not captured:
+		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+			if OS.has_feature("web"):
+				Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+			else:
+				set_capture(true)
 		return
 	if event is InputEventMouseMotion:
 		player.rotate_y(-event.relative.x * 0.002)
@@ -126,6 +146,7 @@ func _input(event: InputEvent) -> void:
 			KEY_0: slot_action = -1
 
 func _physics_process(delta: float) -> void:
+	sync_web_capture()
 	var move := Vector3.ZERO
 	if captured:
 		move.x = float(Input.is_physical_key_pressed(KEY_D)) - float(Input.is_physical_key_pressed(KEY_A))
@@ -391,7 +412,7 @@ func accept_sale(body: Node3D) -> void:
 
 func prompt_text() -> String:
 	if not captured:
-		return "点击画面继续游玩"
+		return "单击游戏画面锁定鼠标 · Esc 释放" if OS.has_feature("web") else "点击画面继续游玩"
 	var target := target_body()
 	var kind := state.kind_of(state.hand_id())
 	if kind == State.SACK and not (target and target.is_in_group("gear_product")):
