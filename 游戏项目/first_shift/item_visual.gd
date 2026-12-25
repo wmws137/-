@@ -16,6 +16,7 @@ static func create(kind: StringName) -> Node3D:
 			&"sorting_sack": _sorting_sack(st)
 			&"inspection_lamp": _inspection_lamp(st)
 			&"first_pickaxe": _pickaxe(st)
+			&"shovel": _shovel(st)
 			&"loose_soil": _soil(st)
 			&"hard_ore": _ore(st)
 			&"unopened_gemstone": _rough_gem(st)
@@ -89,6 +90,24 @@ static func _face(st: SurfaceTool,a:Vector3,b:Vector3,c:Vector3,outward:Vector3,
 static func _block(st:SurfaceTool, pos:Vector3, size:Vector3, color:Color) -> void:
 	_rings(st,[pos-Vector3.UP*size.y*0.5,pos+Vector3.UP*size.y*0.5],[size.x*0.7071,size.x*0.7071],[size.z*0.7071,size.z*0.7071],Vector3.RIGHT,Vector3.BACK,4,color,PI/4.0)
 
+static func _shovel(st: SurfaceTool) -> void:
+	var steel := Color("71868c")
+	var wood := Color("c88d51")
+	var brass := Color("ecad50")
+	# Rounded spade blade with a raised spine, silver cutting lip and socket.
+	_rings(st,[Vector3(0,0.08,0),Vector3(0,0.13,0),Vector3(0,0.36,0),Vector3(0,0.44,-0.02),Vector3(0,0.49,-0.04)],
+		[0.14,0.21,0.20,0.13,0.035],[0.035,0.055,0.048,0.028,0.012],Vector3.RIGHT,Vector3.BACK,8,steel)
+	_rings(st,[Vector3(0,0.43,-0.018),Vector3(0,0.48,-0.035),Vector3(0,0.505,-0.04)],
+		[0.15,0.095,0.03],[0.034,0.025,0.009],Vector3.RIGHT,Vector3.BACK,8,Color("bccbcc"))
+	_rings(st,[Vector3(0,-0.33,0),Vector3(0,0.09,0)],[0.034,0.04],[0.034,0.04],Vector3.RIGHT,Vector3.BACK,8,wood)
+	_rings(st,[Vector3(0,0.015,0),Vector3(0,0.11,0),Vector3(0,0.33,0)],
+		[0.055,0.064,0.011],[0.06,0.079,0.056],Vector3.RIGHT,Vector3.BACK,6,steel.darkened(0.20))
+	_block(st,Vector3(0,0.01,0),Vector3(0.095,0.032,0.095),brass)
+	for side:float in [-1,1]:
+		_rings(st,[Vector3(0,-0.30,0),Vector3(0.105*side,-0.41,0),Vector3(0.105*side,-0.48,0)],
+			[0.032,0.023,0.024],[0.03,0.023,0.023],Vector3.RIGHT,Vector3.BACK,6,steel)
+	_block(st,Vector3(0,-0.48,0),Vector3(0.26,0.055,0.055),wood)
+
 static func _rucksack(st: SurfaceTool) -> void:
 	var canvas := Color("71865e")
 	var leather := Color("733d25")
@@ -114,9 +133,13 @@ static func _stone(st:SurfaceTool,pos:Vector3,size:Vector3,color:Color,phase:flo
 	_rings(st,[pos+Vector3(0.06,-0.45,0)*size,pos+Vector3(-0.08,-0.11,0)*size,pos+Vector3(0.04,0.26,0.02)*size,pos+Vector3(-0.02,0.47,-0.034)*size],[size.x*0.32,size.x*0.54,size.x*0.45,size.x*0.15],[size.z*0.32,size.z*0.54,size.z*0.43,size.z*0.14],Vector3.RIGHT,Vector3.BACK,7,color,phase)
 
 static func _soil(st:SurfaceTool) -> void:
-	_stone(st,Vector3(-0.04,-0.035,0),Vector3(0.90,0.57,0.71),Color("b17446"),0.25)
+	_stone(st,Vector3(-0.04,-0.035,0),Vector3(0.90,0.57,0.71),Color("986244"),0.25)
 	_stone(st,Vector3(0.23,0.055,-0.15),Vector3(0.38,0.36,0.31),Color("ca8a53"),0.55)
-	_stone(st,Vector3(-0.16,0.17,-0.05),Vector3(0.31,0.24,0.39),Color("c48955"),0.8)
+	_stone(st,Vector3(-0.16,0.17,-0.05),Vector3(0.31,0.24,0.39),Color("986f4f"),0.8)
+	# Broken ochre clay face and a fibrous root distinguish a loose clod from hard ore.
+	var tip := Vector3(0.05,0.12,-0.31)
+	_face(st,tip+Vector3(-0.24,-0.10,0.01),tip+Vector3(0.18,-0.14,-0.01),tip+Vector3(0.04,0.06,0),Vector3.FORWARD,Color("c49162"))
+	_rings(st,[Vector3(-0.18,0.18,-0.06),Vector3(-0.24,0.24,-0.10),Vector3(-0.31,0.26,-0.07)],[0.024,0.016,0.003],[0.019,0.013,0.003],Vector3.UP,Vector3.BACK,5,Color("69503c"))
 
 static func _ore(st:SurfaceTool) -> void:
 	_stone(st,Vector3(0,-0.08,0),Vector3(0.91,0.61,0.76),Color("51606c"),0.5)

@@ -3,24 +3,33 @@ extends Node3D
 const Visual = preload("res://first_shift/item_visual.gd")
 const Finish = preload("res://first_shift/gem_finish.gd")
 const Kind = preload("res://first_shift/shift_state.gd")
+const Panels = preload("res://first_shift/mining_panels.gd")
 const CAPACITY := 4
 const ARCHIVE_VERSION := 1
 var shift: Node
 var exhibits: Array[int] = [0,0,0,0]
 var locked := false
-var shelf := Node3D.new()
-var dialog := PanelContainer.new()
-var tray := HBoxContainer.new()
-var library := ItemList.new()
-var archive_preview := TextureRect.new()
-var feedback := Label.new()
-var bring := Button.new()
+var shelf: Node3D
+var dialog: PanelContainer
+var tray: HBoxContainer
+var library: ItemList
+var archive_preview: TextureRect
+var feedback: Label
+var bring: Button
 var saved_records := {}
 var menu_open := false
+var available := false
 
 func _ready() -> void:
 	shift = get_parent()
 	position = Vector3(-5.8,0,5.5)
+	var tuning := ConfigFile.new()
+	available = tuning.load(Kind.ECONOMY_PATH) == OK and tuning.get_value("feature_unlocks", "collection_cabinet_enabled", false) == true
+	visible = available
+	if not available:
+		set_process_input(false)
+		return
+	shelf = Node3D.new()
 	add_child(shelf)
 	var wood := BoxMesh.new()
 	wood.size = Vector3(3.35,0.82,0.8)
@@ -31,44 +40,79 @@ func _ready() -> void:
 	base.material_override = material
 	base.position.y = 0.42
 	add_child(base)
-	shift.call_deferred("world_label","个人收藏柜 · C",position + Vector3.UP*2.0,Color("d8efa8"))
+	_build_cabinet_trim()
+	var counter := StaticBody3D.new()
+	counter.add_to_group("yard_fixture")
+	counter.collision_mask = 6
+	add_child(counter)
+	var shape := BoxShape3D.new()
+	shape.size = wood.size
+	shift.collider(counter,shape,base.position)
+	shift.call_deferred("world_label","个人收藏柜 · E",position + Vector3.UP*2.0,Color("d8efa8"))
 	_build_menu()
+
+func _build_cabinet_trim() -> void:
+	var lid_mat := StandardMaterial3D.new()
+	lid_mat.albedo_color = Color("a27852")
+	lid_mat.roughness = 0.88
+	var top := MeshInstance3D.new()
+	var top_mesh := BoxMesh.new()
+	top_mesh.size = Vector3(3.46,0.09,0.89)
+	top.mesh = top_mesh
+	top.material_override = lid_mat
+	top.position = Vector3(0,0.865,0)
+	add_child(top)
+	for side: float in [-1.0,1.0]:
+		for foot_x: float in [-1.36,1.36]:
+			var leg := MeshInstance3D.new()
+			var leg_mesh := BoxMesh.new()
+			leg_mesh.size = Vector3(0.18,0.20,0.84)
+			leg.mesh = leg_mesh
+			leg.material_override = lid_mat
+			leg.position = Vector3(foot_x,0.10,side*0.02)
+			add_child(leg)
+	var label := Label3D.new()
+	label.font = shift.hud.font
+	label.text = "珍 藏 陈 列"
+	label.font_size = 25
+	label.pixel_size = 0.005
+	label.modulate = Color("ffe3a8")
+	label.outline_size = 2
+	label.position = Vector3(0,0.45,-0.412)
+	add_child(label)
+	var lamp := OmniLight3D.new()
+	lamp.position = Vector3(0,1.35,-0.55)
+	lamp.light_color = Color("ffd38b")
+	lamp.light_energy = 0.35
+	lamp.omni_range = 2.8
+	add_child(lamp)
 
 func _input(event: InputEvent) -> void:
 	if not event is InputEventKey or not event.pressed or event.echo:
 		return
 	if menu_open:
-		if event.physical_keycode == KEY_C or event.physical_keycode == KEY_ESCAPE:
+		if event.physical_keycode == KEY_E or event.physical_keycode == KEY_ESCAPE:
 			get_viewport().set_input_as_handled()
 			set_menu(false)
-	elif event.physical_keycode == KEY_C and not locked and shift.captured and shift.player.global_position.distance_to(global_position) < 3.0:
-		get_viewport().set_input_as_handled()
-		set_menu(true)
 
 func _build_menu() -> void:
+	dialog = PanelContainer.new()
+	tray = HBoxContainer.new()
+	library = ItemList.new()
+	archive_preview = TextureRect.new()
+	feedback = Label.new()
+	bring = Button.new()
 	var layer := CanvasLayer.new()
 	layer.layer = 18
 	add_child(layer)
-	layer.add_child(dialog)
-	dialog.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	dialog.offset_left = -242
-	dialog.offset_right = 242
-	dialog.offset_top = -204
-	dialog.offset_bottom = 204
-	dialog.theme = Theme.new()
-	dialog.theme.default_font = shift.hud.font
-	var wood_frame := StyleBoxFlat.new()
-	wood_frame.bg_color = Color("25312ef8")
-	wood_frame.border_color = Color("9c8460")
-	wood_frame.set_border_width_all(2)
-	wood_frame.set_corner_radius_all(5)
-	for side in [SIDE_LEFT,SIDE_TOP,SIDE_RIGHT,SIDE_BOTTOM]:
-		wood_frame.set_content_margin(side, 12)
-	dialog.add_theme_stylebox_override("panel", wood_frame)
+	Panels.prepare(layer, dialog, shift.hud.font)
+	dialog.offset_left = -450
+	dialog.offset_right = -24
+	dialog.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	var box := VBoxContainer.new()
 	dialog.add_child(box)
 	var title := Label.new()
-	title.text = "个人收藏柜 · 四格"
+	title.text = "个人收藏柜"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_theme_constant_override("separation", 7)
 	title.add_theme_color_override("font_color", Color("f3d8a7"))
@@ -76,30 +120,38 @@ func _build_menu() -> void:
 	box.add_child(title)
 	box.add_child(tray)
 	var caption := Label.new()
-	caption.text = "局外收藏 · 选择一件查看或带入展示"
+	caption.text = "局外收藏"
+	caption.modulate = Panels.GOLD
 	box.add_child(caption)
 	var row := HBoxContainer.new()
 	box.add_child(row)
-	library.custom_minimum_size = Vector2(340,138)
+	library.custom_minimum_size = Vector2(328,96)
+	library.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	library.add_theme_stylebox_override("panel", Panels.surface(Color("102421"),Color("33554a"),5))
 	row.add_child(library)
-	archive_preview.custom_minimum_size = Vector2(112,112)
+	archive_preview.custom_minimum_size = Vector2(96,96)
 	archive_preview.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	archive_preview.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	archive_preview.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	row.add_child(archive_preview)
 	library.item_selected.connect(_inspect_record)
-	bring.text = "将选中的旧藏放入空格"
+	bring.text = "放入空位"
+	Panels.style_button(bring)
 	bring.pressed.connect(_bring_selected)
 	box.add_child(bring)
+	feedback.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	feedback.add_theme_font_size_override("font_size",14)
+	feedback.modulate = Panels.MUTED
 	box.add_child(feedback)
 	var close := Button.new()
 	close.text = "返回矿场"
+	Panels.style_button(close,true)
 	close.pressed.connect(set_menu.bind(false))
 	box.add_child(close)
 	dialog.hide()
 
 func set_menu(open: bool) -> void:
-	if menu_open == open:
+	if not available or menu_open == open:
 		return
 	menu_open = open
 	shift.set_capture(not open)
@@ -112,7 +164,7 @@ func set_menu(open: bool) -> void:
 	if open:
 		_read_library()
 		_update_menu()
-		feedback.text = "选择柜位存取石头。首次完成墓穴结局后，藏品会出现在局外收藏。" if saved_records.is_empty() else "选择柜位存取石头，或从局外收藏带入展示件。"
+		feedback.text = "本局暂存，结局时带出"
 
 func _item_name(kind: StringName, details: Dictionary) -> String:
 	if kind == Kind.GEM:
@@ -123,6 +175,8 @@ func _item_name(kind: StringName, details: Dictionary) -> String:
 	return "硬矿" if kind == Kind.ORE else "泥石"
 
 func _refresh_shelf() -> void:
+	if not available:
+		return
 	for old in shelf.get_children():
 		shelf.remove_child(old)
 		old.queue_free()
@@ -151,17 +205,31 @@ func _update_menu() -> void:
 	for i in CAPACITY:
 		var id := exhibits[i]
 		var btn := Button.new()
-		btn.custom_minimum_size = Vector2(112,68)
-		btn.text = "%d · 空位\n存入" % (i+1) if id==0 else "%d · %s\n取出" % [i+1,_item_name(shift.state.kind_of(id),shift.state.world.item_details.get(id,{}))]
+		btn.custom_minimum_size = Vector2(115,70)
+		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		Panels.style_button(btn)
+		var available: bool = shift.state.kind_of(shift.state.hand_id()) in [Kind.GEM,Kind.ORE,Kind.SOIL]
+		btn.add_theme_font_size_override("font_size",14)
+		if id == 0:
+			btn.text = "存入" if available else "空位"
+		else:
+			var detail: Dictionary = shift.state.world.item_details.get(id,{})
+			var caption := _item_name(shift.state.kind_of(id),detail).replace("半成品 · 第","切至")
+			btn.text = caption + ("\n取回旧藏" if detail.has("archive_key") else "\n取出")
 		if id > 0:
 			var kind: StringName = shift.state.kind_of(id)
 			btn.icon = Finish.portrait(shift.state.world.item_details.get(id,{}),id) if kind == Kind.GEM else shift.hud.item_thumbnail(kind)
 			btn.add_theme_constant_override("icon_max_width", 31)
-		btn.disabled = locked or (id == 0 and shift.state.kind_of(shift.state.hand_id()) not in [Kind.GEM,Kind.ORE,Kind.SOIL])
+		btn.disabled = locked or (id == 0 and not available)
 		btn.pressed.connect(_use_slot.bind(i))
 		tray.add_child(btn)
+	bring.visible = not saved_records.is_empty()
+	archive_preview.visible = bring.visible
 	bring.disabled = true
 	library.clear()
+	if saved_records.is_empty():
+		var empty := library.add_item("暂无局外收藏")
+		library.set_item_selectable(empty,false)
 	archive_preview.texture = null
 	for key in saved_records:
 		var rec: Dictionary = saved_records[key]
@@ -181,7 +249,7 @@ func _use_slot(i: int) -> void:
 	feedback.text = "柜位已更新" if ok else "请先拿起一块本局石头或展示件。"
 
 func put(i: int) -> bool:
-	if locked or i<0 or i>=CAPACITY or exhibits[i]!=0: return false
+	if not available or locked or i<0 or i>=CAPACITY or exhibits[i]!=0: return false
 	var id: int = shift.state.hand_id()
 	if shift.state.kind_of(id) not in [Kind.SOIL,Kind.ORE,Kind.GEM]: return false
 	shift.state.drop_hand()
@@ -191,7 +259,7 @@ func put(i: int) -> bool:
 	return true
 
 func take(i: int) -> bool:
-	if locked or i<0 or i>=CAPACITY or exhibits[i]==0: return false
+	if not available or locked or i<0 or i>=CAPACITY or exhibits[i]==0: return false
 	var id := exhibits[i]
 	exhibits[i] = 0
 	shift.state.world.on_ground[id] = true
@@ -294,7 +362,7 @@ func _bring_selected() -> void:
 
 func bring_display(key: String) -> bool:
 	var open_slot := exhibits.find(0)
-	if locked or open_slot<0 or not saved_records.has(key): return false
+	if not available or locked or open_slot<0 or not saved_records.has(key): return false
 	for details in shift.state.world.item_details.values():
 		if details.get("archive_key","")==key: return false
 	var rec: Dictionary = saved_records[key]

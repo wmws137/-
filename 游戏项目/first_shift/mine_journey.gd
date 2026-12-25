@@ -14,7 +14,7 @@ var archived := false
 var end_elapsed := 0.0
 var end_camera := Camera3D.new()
 var rising_soul := Node3D.new()
-var reveal_depth := 1.55
+var reveal_depth := 3.05
 var warning_time := 2.5
 var spirit_speed := 0.95
 var fog_speed := 0.18
@@ -167,6 +167,9 @@ func _physics_process(delta:float) -> void:
 			rising_soul.position.y=1.3+end_elapsed*1.6
 
 func watch_depth() -> void:
+	var soil_stage = shift.get_node_or_null("SoilStage")
+	if soil_stage != null and not soil_stage.is_complete():
+		return
 	var terrain=shift.terrain
 	for z in range(1,terrain.ROWS-1):
 		for x in range(1,terrain.COLS-1):
@@ -189,7 +192,7 @@ func collapse() -> void:
 	shift.terrain.seed_collapsed_face(anchor)
 	phase=Phase.REVEALED
 	_refresh()
-	shift.hud.say("落土露出墓门和两枚石印 · 靠近日印按 T",5.0)
+	shift.hud.say("落土露出墓门和两枚石印 · 靠近日印按 E",5.0)
 
 func closest_station() -> int:
 	var best:=INTERACT_DISTANCE
@@ -205,9 +208,9 @@ func closest_station() -> int:
 func update_clue() -> void:
 	var idx:=closest_station()
 	if idx==2 and inscriptions==2:
-		banner.text="门开将锁定收藏、启动追逐。再按 T 开门" if confirm_left>0 else "T 阅读墓门警示 · 开门前可回去整理收藏"
+		banner.text="门开将锁定收藏、启动追逐。再按 E 开门" if confirm_left>0 else "E 阅读墓门警示 · 开门前可回去整理收藏"
 	elif idx>=0 and idx<2:
-		banner.text="T 触摸%s · 门上刻着‘日升月落’" % ("日印" if idx==0 else "月印")
+		banner.text="E 触摸%s · 门上刻着‘日升月落’" % ("日印" if idx==0 else "月印")
 	elif idx==2:
 		banner.text="门上刻着‘日升月落’ · 附近有两枚石印"
 	else:
@@ -217,16 +220,10 @@ func _input(event:InputEvent) -> void:
 	if phase==Phase.RESULT and event is InputEventKey and event.pressed and not event.echo:
 		if archived and event.physical_keycode==KEY_ENTER:
 			get_tree().paused=false
-			get_tree().reload_current_scene.call_deferred()
-		elif not archived and event.physical_keycode==KEY_T:
+			get_tree().change_scene_to_file.call_deferred("res://first_shift/main_menu.tscn")
+		elif not archived and event.physical_keycode==KEY_E:
 			commit_ending()
 		return
-	if not shift or get_tree().paused or not shift.captured: return
-	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode==KEY_T:
-		if phase==Phase.REVEALED:
-			interact(closest_station())
-		elif phase==Phase.RESULT and not archived:
-			commit_ending()
 
 func interact(idx:int) -> void:
 	if phase!=Phase.REVEALED: return
@@ -311,9 +308,9 @@ func commit_ending() -> void:
 	if manager and manager.has_method("finish_world"):
 		archived=manager.finish_world(escaped)
 	if archived:
-		banner.text += "　·　Enter 再次进矿"
+		banner.text += "　·　Enter 返回主界面"
 	else:
-		banner.text="结算尚未保存 · 按 T 重试"
+		banner.text="结算尚未保存 · 按 E 重试"
 
 func save_module() -> Dictionary:
 	return {"phase":phase,"inscriptions":inscriptions,"anchor":anchor,"warning":warning_left}

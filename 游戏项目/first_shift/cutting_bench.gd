@@ -22,12 +22,16 @@ var scan := ShaderMaterial.new()
 var image := TextureRect.new()
 var quote_label := Label.new()
 var station_label := Label3D.new()
+var frame_body := StaticBody3D.new()
 var cut_button := Button.new()
 var polished_glow: Tween
 
 func _ready() -> void:
 	shift = get_parent()
 	position = LOCATION
+	frame_body.add_to_group("yard_fixture")
+	frame_body.collision_mask = 6
+	add_child(frame_body)
 	var cfg := ConfigFile.new()
 	if cfg.load("res://配置/经济数值.cfg") == OK:
 		cost = int(cfg.get_value("shop_prices","cutting_station",-1))
@@ -58,15 +62,23 @@ func _ready() -> void:
 	scrim.hide()
 	overlay.add_child(panel)
 	panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	panel.add_theme_stylebox_override("panel", plate(Color("192727"),Color("51605b"),16))
+	panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	panel.grow_vertical = Control.GROW_DIRECTION_BOTH
+	panel.add_theme_stylebox_override("panel", plate(Color("172725f2"),Color("b18c57"),16))
 	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation",10)
+	box.add_theme_constant_override("separation",9)
 	panel.add_child(box)
 	var head := HBoxContainer.new()
 	box.add_child(head)
+	var title_mark := Label.new()
+	title_mark.text = "◆"
+	title_mark.add_theme_font_size_override("font_size",18)
+	title_mark.add_theme_color_override("font_color",Color("65cdb2"))
+	head.add_child(title_mark)
 	var title := Label.new()
-	title.text = "宝石切割台"
-	title.add_theme_font_size_override("font_size",23)
+	title.text = "宝石切割台  /  工坊"
+	title.add_theme_font_size_override("font_size",22)
+	title.add_theme_color_override("font_color",Color("fff0d1"))
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(title)
 	phase_label.modulate = Color("aacabc")
@@ -115,28 +127,35 @@ func plate(fill: Color, edge: Color, margin: int) -> StyleBoxFlat:
 	style.bg_color = fill
 	style.border_color = edge
 	style.set_border_width_all(1)
-	style.set_corner_radius_all(5)
+	style.set_corner_radius_all(7)
+	style.shadow_color = Color("07151470")
+	style.shadow_size = 5
+	style.shadow_offset = Vector2i(0,3)
 	style.content_margin_left = margin
 	style.content_margin_right = margin
 	style.content_margin_top = margin
 	style.content_margin_bottom = margin
 	return style
 
+
 func style_button(button: Button, primary: bool = false) -> void:
-	var fill := Color("337761") if primary else Color("2a3936")
-	button.add_theme_stylebox_override("normal",plate(fill,fill.lightened(0.18),8))
-	button.add_theme_stylebox_override("hover",plate(fill.lightened(0.16),Color("b6c796"),8))
-	button.add_theme_stylebox_override("pressed",plate(fill.darkened(0.16),Color("cfe9bc"),8))
+	var fill := Color("e7b968") if primary else Color("263d38")
+	var ink := Color("192b27") if primary else Color("f8ebd1")
+	for state in ["font_color","font_hover_color","font_pressed_color","font_focus_color"]:
+		button.add_theme_color_override(state,ink)
+	button.add_theme_stylebox_override("normal",plate(fill,Color("ffe0a7") if primary else Color("678377"),8))
+	button.add_theme_stylebox_override("hover",plate(fill.lightened(0.12),Color("ffe0a7"),8))
+	button.add_theme_stylebox_override("pressed",plate(fill.darkened(0.13),Color("ffe0a7"),8))
 	button.add_theme_stylebox_override("disabled",plate(Color("233833"),Color("3b4b44"),8))
 	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
 func fit_panel() -> void:
 	var bounds := get_viewport().get_visible_rect().size
-	var half := Vector2(minf(490.0,bounds.x-20.0),minf(474.0,bounds.y-20.0))*0.5
-	panel.offset_left = -half.x
-	panel.offset_right = half.x
-	panel.offset_top = -half.y
-	panel.offset_bottom = half.y
+	var size := Vector2(minf(430.0,bounds.x-28.0),minf(474.0,bounds.y-20.0))
+	panel.offset_left = -size.x - 20.0
+	panel.offset_right = -20.0
+	panel.offset_top = -size.y * 0.5
+	panel.offset_bottom = size.y * 0.5
 
 func beam(at: Vector3, size: Vector3, tint: Color) -> void:
 	var mesh := BoxMesh.new()
@@ -148,6 +167,9 @@ func beam(at: Vector3, size: Vector3, tint: Color) -> void:
 	node.mesh = mesh
 	node.position = at
 	add_child(node)
+	var shape := BoxShape3D.new()
+	shape.size = size
+	shift.collider(frame_body, shape, at)
 
 func add_button(row: Control, caption: String, action: Callable) -> void:
 	var btn := Button.new()
@@ -163,14 +185,11 @@ func set_fonts() -> void:
 	station_label.font = shift.hud.font
 
 func _input(e: InputEvent) -> void:
-	if not e is InputEventKey or not e.pressed or e.echo or get_tree().paused:
+	if not visible or not e is InputEventKey or not e.pressed or e.echo or get_tree().paused:
 		return
-	if active and e.physical_keycode in [KEY_ESCAPE,KEY_F]:
+	if active and e.physical_keycode in [KEY_ESCAPE,KEY_E]:
 		get_viewport().set_input_as_handled()
 		leave()
-	elif not active and shift.captured and e.physical_keycode == KEY_F and shift.player.global_position.distance_to(global_position)<2.65:
-		get_viewport().set_input_as_handled()
-		use_station()
 
 func use_station() -> void:
 	var manager = shift.get_node_or_null("SaveManager")
@@ -183,12 +202,12 @@ func use_station() -> void:
 			return
 		unlocked = true
 		refresh_sign()
-		shift.hud.say("开石台已开启 · 拿着原石再按 F")
+		shift.hud.say("开石台已开启 · 拿着原石再按 E")
 		return
 	if stone == 0:
 		var id: int = shift.state.hand_id()
 		if shift.state.kind_of(id) != GEM or not str(shift.state.world.item_details.get(id,{}).get("archive_key", "")).is_empty():
-			shift.hud.say("拿着本局采出的原石或半成品再按 F")
+			shift.hud.say("拿着本局采出的原石或半成品再按 E")
 			return
 		stone = shift.state.drop_hand()
 		shift.state.world.on_ground.erase(stone)
@@ -203,6 +222,8 @@ func use_station() -> void:
 	shift.set_physics_process(false)
 	shift.hud.hide()
 	scrim.show()
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	shift.set_process_unhandled_input(false)
 	change_label.text = ""
 	panel.show()
 	refresh_panel()
@@ -286,6 +307,7 @@ func leave() -> void:
 	panel.hide()
 	shift.set_process_input(true)
 	shift.set_physics_process(true)
+	shift.set_process_unhandled_input(true)
 	shift.hud.show()
 	shift.set_capture(true)
 	refresh_sign()
@@ -298,12 +320,15 @@ func _process(_delta: float) -> void:
 		refresh_sign()
 
 func refresh_sign() -> void:
+	visible = unlocked or stone != 0 or bool(shift.state.feature_config.get_value("feature_unlocks","cutting_station_enabled",true))
+	frame_body.collision_layer = 1 if visible else 0
+	frame_body.collision_mask = 6 if visible else 0
 	if not unlocked:
 		var lock: String = shift.state.purchase_lock(&"cutting_station")
 		if not lock.is_empty():
 			station_label.text = "开石台 · " + lock
 			return
-	station_label.text = "开石台 · F 接手续切" if stone else ("开石台 · 持原石按 F" if unlocked else "开石台 · F 开启 %d 金" % cost)
+	station_label.text = "开石台 · E 接手续切" if stone else ("开石台 · 持原石按 E" if unlocked else "开石台 · E 开启 %d 金" % cost)
 
 func save_module() -> Dictionary:
 	return {"unlocked":unlocked,"stone":stone,"light_installed":light_installed}

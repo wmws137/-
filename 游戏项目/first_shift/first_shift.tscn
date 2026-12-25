@@ -1,4 +1,4 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=10 format=3]
 
 [ext_resource type="Script" path="res://first_shift/shift.gd" id="1"]
 [ext_resource type="Script" path="res://first_shift/yard_art.gd" id="2"]
@@ -10,6 +10,10 @@
 [ext_resource type="Script" path="res://first_shift/mine_journey.gd" id="journey"]
 
 [ext_resource type="Script" path="res://first_shift/auto_miner.gd" id="auto"]
+
+[ext_resource type="Script" path="res://first_shift/soil_stage.gd" id="soil_stage"]
+
+[ext_resource type="Script" path="res://first_shift/miner_body.gd" id="body"]
 
 [node name="FirstShift" type="Node3D"]
 script = ExtResource("1")
@@ -30,3 +34,9 @@ script = ExtResource("cab")
 script = ExtResource("journey")
 [node name="AutoMiner" type="Node3D" parent="."]
 script = ExtResource("auto")
+
+[node name="SoilStage" type="Node3D" parent="."]
+script = ExtResource("soil_stage")
+
+[node name="MinerBody" type="Node3D" parent="."]
+script = ExtResource("body")

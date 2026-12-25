@@ -45,11 +45,11 @@ func _ready() -> void:
 	title.text="局域网合作矿口 · 2—4 人"
 	col.add_child(title)
 	var info:=Label.new()
-	info.text="独立临时矿场 · 一起开采、运货、交易与打闹"
+	info.text="临时合作房 · 房主离开即收工\n离房时物品掉在原地，重进要重新开背包格。"
 	col.add_child(info)
 	col.add_child(player_count)
 	for n in range(2,5): player_count.add_item("%d 人房" % n,n)
-	for caption in ["创建房间", "加入好友", "返回单人矿场"]:
+	for caption in ["创建房间", "加入好友", "返回主界面"]:
 		if caption=="加入好友":
 			address.placeholder_text="房主局域网 IP，如 192.168.1.2"
 			col.add_child(address)
@@ -170,7 +170,7 @@ func dress_peer(body:Node3D,kind:StringName,stunned:bool) -> void:
 func return_solo() -> void:
 	if session: multiplayer.multiplayer_peer.close()
 	multiplayer.multiplayer_peer=OfflineMultiplayerPeer.new()
-	get_tree().change_scene_to_file("res://first_shift/first_shift.tscn")
+	get_tree().change_scene_to_file(MenuSession.MENU)
 
 func _connection_failed() -> void:
 	connected=false
@@ -204,8 +204,8 @@ func _input(e:InputEvent) -> void:
 		if e is InputEventMouseButton and e.pressed: set_capture(true)
 		return
 	if e is InputEventMouseMotion:
-		player.rotate_y(-e.relative.x*0.002)
-		pitch=clampf(pitch-e.relative.y*0.002,-1.43,1.4)
+		player.rotate_y(-e.relative.x*MenuSession.look_speed())
+		pitch=clampf(pitch-e.relative.y*MenuSession.look_speed(),-1.43,1.4)
 		camera.rotation.x=pitch
 	elif e is InputEventMouseButton:
 		if e.button_index==MOUSE_BUTTON_LEFT:
@@ -360,7 +360,6 @@ func _physics_process(delta:float) -> void:
 	var disabled:bool=miners[1].stun>0 if multiplayer.is_server() else stun_remaining>0
 	hud.tick(delta,state.wallet,state.bag_capacity,state.bag.size()-state.bag.count(0),item_name(state.kind_of(state.hand_id())),"晕倒 · 正在起身" if disabled else hint)
 	hud.set_slots(state.bag,state.selected_slot(),state.kind_of)
-	hud.set_dig_progress(fraction)
 	var local_kind := state.kind_of(state.hand_id())
 	for k in hand_models: hand_models[k].visible=local_kind==k
 	var working := captured and left_down and not disabled and fraction>0.0

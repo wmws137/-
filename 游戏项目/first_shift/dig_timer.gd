@@ -9,6 +9,7 @@ var _target_material: StringName
 var _tool: StringName
 var _anchor := Vector3.ZERO
 var _elapsed := 0.0
+var _new_stroke := false
 var _required := 0.0
 
 func _init() -> void:
@@ -30,10 +31,14 @@ func duration(material: StringName, tool: StringName) -> float:
 	return seconds if is_finite(seconds) else 0.0
 
 func reset() -> void:
+	_new_stroke = false
 	_elapsed = 0.0
 	_required = 0.0
 	_target_material = &""
 	_tool = &""
+
+func anchor() -> Vector3:
+	return _anchor
 
 func progress() -> float:
 	return clampf(_elapsed / _required, 0.0, 1.0) if _required > 0.0 else 0.0
@@ -48,6 +53,9 @@ func update(delta: float, material: StringName, tool: StringName, world_hit: Vec
 		_anchor = world_hit
 		_required = duration(material, tool)
 		_elapsed = 0.0
+	if _new_stroke:
+		_anchor = world_hit
+		_new_stroke = false
 	if _required <= 0.0:
 		return false
 	_elapsed += delta
@@ -55,4 +63,5 @@ func update(delta: float, material: StringName, tool: StringName, world_hit: Vec
 		return false
 	# Preserve at most one physics tick of fractional time for continuous digging.
 	_elapsed = clampf(_elapsed - _required, 0.0, minf(delta, _required))
+	_new_stroke = true
 	return true

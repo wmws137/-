@@ -1,6 +1,6 @@
 extends Node3D
 
-const DEPOT := Vector3(-3.5,0,4.7)
+const DEPOT := preload("res://first_shift/yard_layout.gd").DRILL_COUNTER
 const SAMPLE_COUNT := 8
 var shift: Node
 var owned := false
@@ -19,9 +19,12 @@ func _ready() -> void:
 	position = DEPOT
 	var cfg := ConfigFile.new()
 	if cfg.load("res://配置/经济数值.cfg") == OK:
+		visible = bool(cfg.get_value("feature_unlocks","auto_miner_enabled",true))
 		price = int(cfg.get_value("shop_prices","auto_miner",-1))
 		radius = clampf(float(cfg.get_value("auto_mining","working_radius",radius)),0.3,3.0)
 		period = maxf(float(cfg.get_value("auto_mining","seconds_per_cut",period)),0.25)
+	if not visible:
+		set_physics_process(false)
 	for x in [-0.43,0.43]:
 		part(Vector3(x,0.24,0),Vector3(0.18,0.46,0.81),Color("4c5350"))
 	part(Vector3(0,0.61,0),Vector3(1.0,0.46,0.77),Color("b9803c"))
@@ -60,23 +63,16 @@ func part(at:Vector3,size:Vector3,tint:Color) -> void:
 func set_font() -> void:
 	label.font=shift.hud.font
 
-func _input(event: InputEvent) -> void:
-	if not shift.captured or get_tree().paused or not event is InputEventKey or not event.pressed or event.echo or event.physical_keycode != KEY_G:
-		return
-	var storage = shift.get_node_or_null("SaveManager")
-	if storage and (storage.finished or storage.chasing()): return
-	if carried or shift.player.global_position.distance_to(global_position)<2.5:
-		get_viewport().set_input_as_handled()
-		handle_equipment()
-
 func handle_equipment() -> void:
+	if not visible:
+		return
 	if not owned:
 		if not shift.state.try_pay(&"auto_miner",price):
 			var lock: String = shift.state.purchase_lock(&"auto_miner")
 			shift.hud.say(lock if not lock.is_empty() else "范围钻机需要 %d 金" % price)
 			return
 		owned=true
-		shift.hud.say("钻机已交付 · 靠近按 G 搬运")
+		shift.hud.say("钻机已交付 · 靠近按 E 搬运")
 	elif carried:
 		var placement: Vector3 = shift.player.global_position + (-shift.player.global_basis.z)*1.25
 		if not in_pit(placement):
@@ -92,7 +88,7 @@ func handle_equipment() -> void:
 		carried=true
 		working=false
 		scale=Vector3.ONE*0.52
-		shift.hud.say("搬运中 · 到目标矿面按 G 放下钻机")
+		shift.hud.say("搬运中 · 到目标矿面按 E 放下钻机")
 	update_label()
 
 func in_pit(p:Vector3) -> bool:
@@ -142,13 +138,13 @@ func mine_once() -> void:
 func update_label() -> void:
 	if not owned:
 		var lock: String = shift.state.purchase_lock(&"auto_miner")
-		label.text="范围钻机 · G 购买 %d 金" % price if lock.is_empty() else "范围钻机 · "+lock
+		label.text="范围钻机 · E 购买 %d 金" % price if lock.is_empty() else "范围钻机 · "+lock
 	elif carried:
-		label.text="G 布置"
+		label.text="E 布置"
 	elif working:
-		label.text="采矿中 · G 搬运"
+		label.text="采矿中 · E 搬运"
 	else:
-		label.text="范围钻机 · G 搬运"
+		label.text="范围钻机 · E 搬运"
 
 func save_module() -> Dictionary:
 	return {"owned":owned,"carried":carried,"working":working,"position":global_position,"cursor":cursor,"elapsed":elapsed}
@@ -157,7 +153,7 @@ func load_module(d: Dictionary) -> void:
 	owned=d.get("owned",false)
 	carried=owned and d.get("carried",false)
 	working=owned and not carried and d.get("working",false)
-	global_position=d.get("position",DEPOT)
+	global_position=d.get("position",DEPOT) if owned else DEPOT
 	cursor=clampi(int(d.get("cursor",0)),0,SAMPLE_COUNT-1)
 	elapsed=clampf(float(d.get("elapsed",0)),0.0,period)
 	scale=Vector3.ONE*0.52 if carried else Vector3.ONE

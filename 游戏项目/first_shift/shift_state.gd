@@ -6,6 +6,7 @@ const GEM := &"unopened_gemstone"
 const ORE := &"hard_ore"
 const SACK := &"sorting_sack"
 const PICK := &"first_pickaxe"
+const SHOVEL := &"shovel"
 
 # Share this ledger between players in the same world. Inventory belongs to this player.
 class WorldLedger extends RefCounted:
@@ -28,6 +29,7 @@ var sack_price := -1
 var sack_capacity := 0
 var sack_radius := 0.0
 var pick_price := -1
+var shovel_price := -1
 var gem_price := -1
 var ore_price := -1
 var feature_config := ConfigFile.new()
@@ -43,7 +45,8 @@ func _init(shared: WorldLedger = null) -> void:
 	feature_config = config
 	bag_price = _read_price(config, "shop_prices", "first_bag_slot")
 	second_bag_price = _read_price(config, "shop_prices", "second_bag_slot")
-	pick_price = _read_price(config, "shop_prices", "first_pickaxe")
+	pick_price = _read_price(config, "shop_prices", PICK)
+	shovel_price = _read_price(config, "shop_prices", SHOVEL)
 	sack_price = _read_price(config, "shop_prices", SACK)
 	sack_capacity = maxi(0,int(config.get_value("sorting_sack", "capacity", 0)))
 	sack_radius = maxf(0.0,float(config.get_value("sorting_sack", "radius", 0.0)))
@@ -95,7 +98,7 @@ func pickup(id: int) -> bool:
 	if free_slot >= 0:
 		bag[free_slot] = id
 		_selected_slot = free_slot
-	elif _temporary_id == 0 and kind_of(id) not in [PICK,SACK]:
+	elif _temporary_id == 0:
 		_temporary_id = id
 		_selected_slot = -1
 	else:
@@ -122,6 +125,21 @@ func select_slot(index: int) -> int:
 	_temporary_id = 0
 	_selected_slot = index
 	return dropped
+
+# Settle only the selected object. Invalid goods stay exactly where they were.
+func sell_held() -> bool:
+	var id := hand_id()
+	if id == 0 or world.on_ground.has(id):
+		return false
+	world.on_ground[id] = true
+	if not sell(id):
+		world.on_ground.erase(id)
+		return false
+	if _selected_slot >= 0:
+		bag[_selected_slot] = 0
+	_selected_slot = -1
+	_temporary_id = 0
+	return true
 
 func sell(id: int) -> bool:
 	if not str(world.item_details.get(id, {}).get("archive_key", "")).is_empty():
@@ -215,6 +233,19 @@ func sell_sack_contents() -> int:
 	contents.clear()
 	world.coins += payment
 	return delivered
+
+func product_price(product: StringName) -> int:
+	match product:
+		&"first_bag_slot": return next_bag_price()
+		SHOVEL: return shovel_price
+		PICK: return pick_price
+		SACK: return sack_price
+	return -1
+
+func buy_shovel() -> int:
+	if not try_pay(SHOVEL,shovel_price):
+		return 0
+	return _spawn_item(SHOVEL)
 
 func buy_pickaxe() -> int:
 	if not try_pay(PICK,pick_price):
